@@ -25,7 +25,8 @@ export default function RazorpayTest() {
   const { client, user } = useCustomer();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  if (import.meta.env.VITE_RAZORPAY_TEST_CHECKOUT !== 'true') return null;
+  const testMode = import.meta.env.VITE_RAZORPAY_TEST_CHECKOUT;
+  if (testMode !== 'true' && (testMode === 'false' || location.hostname !== 'corebyte360.unikorn360.com')) return null;
 
   async function pay() {
     if (!client || !user || busy) return;
