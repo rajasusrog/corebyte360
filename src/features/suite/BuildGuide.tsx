@@ -7,17 +7,19 @@ export default function BuildGuide(){
  const {client,user}=useCustomer();
  const [message,setMessage]=useState('');
  const [answer,setAnswer]=useState('');
+ const [general,setGeneral]=useState(true);
+ const [history,setHistory]=useState<{role:string;text:string}[]>([]);
  const [plans,setPlans]=useState<ReturnType<typeof planBudget>[]>([]);
  const [busy,setBusy]=useState(false);
- return <main className="section suite-page"><h1>BuildGuide360</h1><p>Hi! I’m your Corebyte360 PC advisor. What will you use your PC for, and what’s your budget?</p>
+ return <main className="section suite-page"><h1>BuildGuide360</h1><div className="suite-actions"><button className="btn outline" aria-pressed={general} onClick={()=>{setGeneral(true);setAnswer('');setPlans([]);}} disabled={busy}>General chat</button><button className="btn outline" aria-pressed={!general} onClick={()=>{setGeneral(false);setAnswer('');}} disabled={busy}>Plan a build</button></div><p>Hi! I’m your Corebyte360 PC advisor. What will you use your PC for, and what’s your budget?</p>
  {!user?<a className="btn primary" href="#account">Sign in to ask BuildGuide360</a>:<form className="panel" onSubmit={async event=>{
   event.preventDefault();if(!client||busy||!message.trim())return;
   setBusy(true);setPlans([]);setAnswer('');
   try{
-   const {data,error}=await client.functions.invoke('buildguide360',{body:{message}});
+   const {data,error}=await client.functions.invoke('buildguide360',{body:{message,mode:general?'chat':'build',history:general?history.slice(-8):[]}});
    if(error)throw Error();
-   setAnswer(data.reply);
-   if(data.budget>=10000&&data.budget<=10000000){
+   if(general){setHistory(current=>[...current,{role:'user',text:message},{role:'model',text:data.reply}].slice(-10));setMessage('');}else setAnswer(data.reply);
+   if(!general&&data.budget>=10000&&data.budget<=10000000){
     const workload=['gaming','creator','workstation','office'].includes(data.workload)?data.workload:'gaming';
     const catalogue=products.filter(p=>!p.stockConfirmed||(p.availableQuantity??0)>0);
     setPlans([planBudget(catalogue,data.budget,workload),planBudget(catalogue,Math.max(10000,Math.floor(data.budget*.8)),workload),planBudget(catalogue,Math.min(10000000,Math.ceil(data.budget*1.2)),workload)]);
@@ -27,6 +29,7 @@ export default function BuildGuide(){
  }}><label>Ask BuildGuide360<textarea required maxLength={1600} value={message} onChange={e=>setMessage(e.target.value)}/></label>
  <button className="btn primary" disabled={busy}>{busy?'Thinking…':'Send'}</button></form>}
  <nav className="suite-actions" aria-label="Planning tools"><a href="#budget-planner">Build within a budget</a> · <a href="#upgrades">Upgrade my PC</a> · <a href="#build-compare">Compare builds</a></nav>
+ {general&&history.length>0&&<section className="panel" aria-label="Chat conversation">{history.map((turn,index)=><p key={index}><strong>{turn.role==='user'?'You':'BuildGuide360'}</strong><br/>{turn.text}</p>)}</section>}
  {answer&&<p role="status">{answer}</p>}
  {plans.map((plan,i)=><section className="panel" key={i}><h2>{['Budget build','Lower-cost option','Higher-budget option'][i]}</h2>
  {Object.values(plan.selection).map(id=>{const p=products.find(product=>product.id===id);return p&&<p key={p.id}>{p.name} · {money(p.price)}</p>;})}
