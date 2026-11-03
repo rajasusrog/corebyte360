@@ -1,0 +1,53 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {validCustomerConfig,customerCallback} from '../src/features/customer/config.mjs';
+import {referenceSeedSql} from '../scripts/reference-seed.mjs';
+test('browser config rejects secret/service keys and fixes the OAuth return destination',()=>{
+ const url='https://test.supabase.co';
+ assert.equal(validCustomerConfig({url,publishableKey:'sb_secret_never_expose'}),false);
+ const token=role=>'header.'+btoa(JSON.stringify({role}))+'.signature';
+ assert.equal(validCustomerConfig({url,publishableKey:token('service_role')}),false);
+ assert.equal(validCustomerConfig({url,publishableKey:token('anon')}),true);
+ assert.equal(validCustomerConfig({url,publishableKey:'sb_publishable_public'}),true);
+ assert.equal(validCustomerConfig({url:'http://example.com',publishableKey:'sb_publishable_public'}),false);
+ assert.equal(customerCallback('https://store.example'),'https://store.example/?auth=callback#account');
+});
+test('customer data enforces ownership, input validation and read-only commercial records',async()=>{
+ const db=new PGlite();try{
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,raw_user_meta_data jsonb default '{}');create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth,public to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;`);
+ for(const file of ['20261102152140_corebyte_foundation.sql','20261102152143_customer_accounts.sql','20261102154815_account_policy_performance.sql','20261102162500_catalogue_private_provenance.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
+ const catalogue=JSON.parse(await readFile(new URL('../src/catalogue.json',import.meta.url),'utf8'));await db.exec(referenceSeedSql(catalogue));
+ const first='10000000-0000-0000-0000-000000000001',second='10000000-0000-0000-0000-000000000002';
+ await db.query(`insert into auth.users(id,raw_user_meta_data) values($1,$2),($3,'{}')`,[first,JSON.stringify({full_name:'Customer One',role:'admin'}),second]);
+ await db.exec(`insert into public.reference_catalogue(id,name,category) values('testCPU','Test processor','Processors');`);
+ assert.equal((await db.query('select display_name from profiles where id=$1',[first])).rows[0].display_name,'Customer One');
+ assert.equal((await db.query("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef")).rows[0].n,0);
+ const login=async id=>db.exec(`reset role;set role authenticated;select set_config('request.jwt.claim.sub','${id}',false);`);
+ await login(first);
+ await db.query('insert into customer_wishlist(user_id,product_id) values($1,$2)',[first,'testCPU']);
+ await db.query(`insert into customer_builds(user_id,name,selection) values($1,'My PC','{"cpu":"testCPU"}')`,[first]);
+ await db.query(`insert into customer_enquiries(user_id,company,items) values($1,'Test company','[{"name":"Processor","qty":2}]')`,[first]);
+ const requestKey='70000000-0000-0000-0000-000000000001';
+ await db.query(`insert into customer_enquiries(user_id,request_key,company,items) values($1,$2,'Retry test','[{"name":"CPU","qty":1}]')`,[first,requestKey]);
+ await assert.rejects(()=>db.query(`insert into customer_enquiries(user_id,request_key,company,items) values($1,$2,'Retry test','[{"name":"CPU","qty":1}]')`,[first,requestKey]),/duplicate key/);
+ await db.query('update profiles set display_name=$1 where id=$2',['New name',first]);
+ await assert.rejects(()=>db.query('insert into customer_wishlist(user_id,product_id) values($1,$2)',[second,'testCPU']),/row-level security/);
+ await assert.rejects(()=>db.query(`insert into customer_builds(user_id,name,selection) values($1,'Invalid','{"cpu":"unknown"}')`,[first]),/Unknown build component/);
+ await assert.rejects(()=>db.query(`insert into customer_enquiries(user_id,company,items) values($1,'Test','[{"name":"Processor","qty":1.5}]')`,[first]),/Invalid request quantity/);
+ await assert.rejects(()=>db.query(`insert into customer_enquiries(user_id,company,items,status) values($1,'Test','[{"name":"CPU","qty":1}]','quoted')`,[first]),/permission denied/);
+ await assert.rejects(()=>db.exec("update profiles set created_at='2020-01-01'"),/permission denied/);
+ await assert.rejects(()=>db.query(`insert into staff_roles values($1,'admin')`,[first]),/permission denied/);
+ assert.equal((await db.query('select private.has_staff_role(array[\'sales\']) allowed')).rows[0].allowed,false,'user metadata must not grant staff access');
+ await login(second);
+ for(const table of ['customer_wishlist','customer_builds','customer_enquiries'])assert.equal((await db.query(`select count(*)::int n from ${table}`)).rows[0].n,0,table+' must isolate customers');
+ await db.exec('delete from customer_wishlist');
+ await login(first);assert.equal((await db.query('select count(*)::int n from customer_wishlist')).rows[0].n,1,'other customer cannot remove saved products');
+ await db.exec('reset role;set role anon');
+ assert.equal((await db.query('select count(*)::int n from reference_catalogue')).rows[0].n,catalogue.length+1);
+ await assert.rejects(()=>db.exec('select * from customer_enquiries'),/permission denied/);
+ assert.equal((await db.query('select count(*)::int n from reference_catalogue where source_url is not null')).rows[0].n,0);
+ await assert.rejects(()=>db.exec('select * from private.reference_catalogue_sources'),/permission denied/);
+ }finally{await db.close();}
+});

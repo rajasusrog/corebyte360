@@ -1,0 +1,157 @@
+{
+  "target": 1000,
+  "starting": 278,
+  "added": 722,
+  "enriched": 249,
+  "duplicates": 16,
+  "errors": [
+    {
+      "url": "https://vishalperipherals.com/products/amd-ryzen-3-3200g-4-core-upto-4-0ghz-am4-processor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/amd-ryzen-5-5600g-6-cores-upto-4-4ghz-am4-processor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/amd-ryzen-5-5600-6-core-upto-4-2ghz-am4-processor-1",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/msi-geforce-rtx-4090-gaming-x-trio-24gb-gaming-graphic-card",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/corsair-vengeance-32gb-ddr5-7200mhz-black-cmk32gx5m2x7200c34",
+      "error": "The operation was aborted due to timeout"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/corsair-vengeance-32gb-32gbx1-ddr5-5200mhz-c40-memory-kit-black-cmk32gx5m1b5200c40",
+      "error": "The operation was aborted due to timeout"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/corsair-vengeance-32gb-32gbx1-ddr5-dram-5600mhz-c40-memory-kit-black-cmk32gx5m1b5600c40",
+      "error": "The operation was aborted due to timeout"
+    },
+    {
+      "url": "https://www.pcstudio.in/product/corsair-rm850e-atx-3-1-850-watt-fully-modular-low-noise-atx-power-supply-white",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://www.primeabgb.com/online-price-reviews-india/silverstone-pf240w-argb-one-240mm-white-cpu-liquid-cooler-sst-pf240w-argb",
+      "error": "fetch failed"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/acer-18-5-inch-v196hql-hd-monitor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/acer-18-5-inch-eb192qb-hd-ips-monitor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/acer-19-5-inch-k202hql-hd-monitor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/acer-22-inch-ek220qa-fhd-monitor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/acer-24-inch-ha240yar-fhd-ips-ultra-slim-monitor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/acer-27-inch-ha270ar-fhd-ips-monitor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://vishalperipherals.com/products/acer-32-inch-eb321hqu-fhd-ips-monitor",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/antesports-mk1000-gaming-keybaoard",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/ant-esports-mk3000-gaming-keyboard",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/benq-gw2280-eye-care-22-inch-fhd-monitor",
+      "error": "The operation was aborted due to timeout"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/ant-esports-mk3200-mechanical-rgb-gaming-keyboard-with-outemu-switches",
+      "error": "terminated"
+    },
+    {
+      "url": "https://elitehubs.com/products/ant-esports-h500-black-blue",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/ant-esports-h500-black-red",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/ant-esports-h909-gaming-headphone",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/steelseries-arctis-3-headset",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/steelseries-arctis-3-gaming-headphone-headset-white",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/steelseries-arctis-5-white-headset",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/steelseries-arctis-5-black-headset",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/antesports-mp200-mousepad-medium-mousepad",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://elitehubs.com/products/antesports-mp300-mousepad-xl",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/cooler-master-mh630-gaming-headset",
+      "error": "terminated"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/ant-esports-gm60-rgb-gaming-mouse",
+      "error": "terminated"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/benq-gw2485tc-eye-care-24-inch-ips-monitor",
+      "error": "terminated"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/webcam",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/asus-rog-strix-arion-m2-nvme-ssd-enclosure",
+      "error": "Needs category review"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/laptop-cooler",
+      "error": "Missing structured product identity/image"
+    },
+    {
+      "url": "https://www.vedantcomputers.com/gaming-laptop",
+      "error": "Missing structured product identity/image"
+    }
+  ],
+  "startedAt": "2026-11-02T16:19:53.544Z",
+  "finishedAt": "2026-11-02T16:37:35.536Z",
+  "actual": 1000,
+  "complete": true
+}

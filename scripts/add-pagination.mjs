@@ -1,0 +1,6 @@
+import fs from'node:fs/promises';let s=await fs.readFile('src/main.tsx','utf8');
+s=s.replace("const[sort,setSort]=useState('featured');","const[sort,setSort]=useState('featured');const[cataloguePage,setCataloguePage]=useState(1);");
+s=s.replace("const go=(p:string)=>", "useEffect(()=>setCataloguePage(1),[query,category,brand,maxPrice,sort,inStock]);\n const go=(p:string)=>");
+s=s.replace('<div className="product-grid catalogue-grid">{filtered.map(card)}</div>',`<div className="product-grid catalogue-grid">{filtered.slice((cataloguePage-1)*24,cataloguePage*24).map(card)}</div>{filtered.length>24&&<nav className="pagination" aria-label="Product pages"><button className="btn outline" disabled={cataloguePage===1} onClick={()=>{setCataloguePage(p=>p-1);document.querySelector('.catalogue-toolbar')?.scrollIntoView({block:'start'});}}>Previous</button><span>Page {cataloguePage} of {Math.ceil(filtered.length/24)} · {filtered.length} products</span><button className="btn outline" disabled={cataloguePage>=Math.ceil(filtered.length/24)} onClick={()=>{setCataloguePage(p=>p+1);document.querySelector('.catalogue-toolbar')?.scrollIntoView({block:'start'});}}>Next</button></nav>}`);
+s=s.replace("field==='Price'?money(p.price)","field==='Price'?(p.price?money(p.price):'Price on request')");
+await fs.writeFile('src/main.tsx',s);
