@@ -1,18 +1,64 @@
-import AtomHero from '../features/atom/AtomHero';
-import{ArrowRight,ArrowUpRight,Search,Cpu,Building2,GitCompareArrows,Zap,Laptop,Monitor,SlidersHorizontal}from'lucide-react';import{products,categories,type Product}from'../data';
-type Props={card:(p:Product)=>React.ReactNode;browse:(c:string,q?:string)=>void;go:(p:string)=>void;detail:(p:Product)=>void;query:string;setQuery:(q:string)=>void;compare:(ids:string[])=>void};
-export default function PremiumHome({card,browse,go,detail,query,setQuery,compare}:Props){const laptops=products.filter(p=>p.category==='Laptops'),gpus=products.filter(p=>p.category==='Graphics Cards');const images=['Graphics Cards','Laptops','Processors'].map(c=>products.find(p=>p.category===c)!).filter(Boolean);return <main className="premium-home">
-<AtomHero browse={browse} go={go} query={query} setQuery={setQuery}/>
-<div className="retail-strip"><span><SlidersHorizontal size={18}/> Search by model, brand & budget</span><span><GitCompareArrows size={18}/> Compare the listed details</span><span><Cpu size={18}/> Choose your own components</span><span><Building2 size={18}/> Put every item in one RFQ</span></div>
-<section className="section"><Heading eyebrow="01 / YOUR HARDWARE, ORGANISED" title="Shop by category." action={()=>browse('All products')}/><div className="real-category-grid">{categories.slice(1).filter(c=>products.some(p=>p.category===c)).map(c=>{const p=products.find(p=>p.category===c)!;return <button key={c} onClick={()=>browse(c)}><img className="catalogue-photo" src={p.image} loading="lazy" alt=""/><b>{c}</b><span>{products.filter(p=>p.category===c).length} listings <ArrowUpRight size={13}/></span></button>;})}</div></section>
-<section className="section purpose-section"><Heading eyebrow="02 / FIND YOUR FIT" title="A laptop for your kind of day." action={()=>go('discover/laptops')}/><div className="purpose-grid">{[['Business','Built around the working day',Building2],['Student','Study, research and everyday use',Laptop],['Gaming','Start with your games and budget',Zap],['Creator','Plan around your creative tools',Monitor]].map(([title,sub,Icon]:any)=><button key={title} onClick={()=>go('discover/laptops/'+title.toLowerCase())}><Icon size={25}/><b>{title}</b><span>{sub}</span><ArrowUpRight size={17}/></button>)}</div><div className="product-grid laptop-edit">{laptops.slice(0,4).map(card)}</div></section>
-<section className="builder-promo"><div><div className="eyebrow">03 / THE PC CONFIGURATION STUDIO</div><h2>Every component.<br/><em>Chosen by you.</em></h2><p>Choose actual catalogue parts, explore the 3D concept<br/>and send your build for a compatibility and assembly quote.</p><button className="btn primary" onClick={()=>go('builder')}>Build your PC <ArrowUpRight size={18}/></button><small>Source-based checks · specialist review for missing attributes</small></div><img src="/images/apex-concept.png" alt="Illustrative custom PC concept"/><span className="concept-caption">3D / illustrative concept</span></section>
-<section className="section"><Heading eyebrow="04 / THE PERFORMANCE CORE" title="Graphics cards & processors." action={()=>browse('Graphics Cards')}/><div className="product-grid">{[...gpus.slice(0,2),...products.filter(p=>p.category==='Processors').slice(0,2)].map(card)}</div></section>
-<section className="section compact-section"><Heading eyebrow="05 / FINISH THE BUILD" title="Components in focus." action={()=>browse('All products')}/><div className="product-grid">{['Motherboards','Memory','Storage','Power Supplies'].map(c=>products.find(p=>p.category===c&&(c!=='Memory'||!/sodimm|laptop ram/i.test(p.name)))!).filter(Boolean).map(card)}</div></section>
-<section className="comparison-promo"><GitCompareArrows size={44}/><div><div className="eyebrow">06 / A CLEARER CHOICE</div><h2>Side by side. Detail by detail.</h2><p>Compare listed capacities, interfaces, prices and warranty information.</p></div><button className="btn outline" onClick={()=>gpus.length>=2?compare(gpus.slice(0,2).map(p=>p.id)):go('discover/compare')}>Compare graphics cards <ArrowRight size={17}/></button></section>
-<section className="section"><Heading eyebrow="07 / START WITH YOUR WORKLOAD" title="Your next system, planned properly."/><div className="configuration-grid">{[['gaming','Game. Stream. Repeat.','Tell us the games, resolution and peripherals you need.'],['workstations','Make room for bigger ideas.','Plan around your software, project sizes and workloads.']].map(([slug,title,sub])=><button key={slug} onClick={()=>go('discover/'+slug)}><span>{slug==='gaming'?'GAMING SYSTEMS':'CREATOR & WORKSTATIONS'}</span><h3>{title}</h3><p>{sub}</p><b>Plan a configuration <ArrowUpRight size={17}/></b></button>)}</div></section>
-<section className="business-banner"><div><div className="eyebrow">08 / BUSINESS IT PROCUREMENT</div><h2>One team. One technology partner.</h2><p>Business computers, office upgrades and bulk components.<br/>Put your requirements and quantities into one quotation request.</p><button className="btn primary" onClick={()=>go('business')}>Start a procurement request <ArrowRight size={17}/></button></div><Building2 size={100}/></section>
-<section className="section"><Heading eyebrow="09 / EXPLORE WHAT’S BEEN ADDED" title="New to the catalogue." action={()=>{browse('All products');}}/><div className="product-grid">{[...products].sort((a,b)=>(b.observedAt||'').localeCompare(a.observedAt||'')).slice(0,4).map(card)}</div></section>
-<section className="section compact-section"><Heading eyebrow="10 / SMALLER UPGRADES, REAL DIFFERENCE" title="Explore below ₹10,000." action={()=>go('discover/budget')}/><div className="product-grid">{products.filter(p=>p.price>0&&p.price<10000&&!/open.box/i.test(p.name)).slice(0,4).map(card)}</div><p className="fine">Prices are indicative. Final pricing, availability and delivery are confirmed with your quotation.</p></section>
-</main>}
-function Heading({eyebrow,title,action}:{eyebrow:string;title:string;action?:()=>void}){return <div className="section-heading split"><div><div className="eyebrow">{eyebrow}</div><h2>{title}</h2></div>{action&&<button className="text-link" onClick={action}>Explore more <ArrowRight size={16}/></button>}</div>}
+import { ArrowRight, ArrowUpRight, Building2, Cpu, GitCompareArrows, Layers3 } from 'lucide-react';
+import { products, type Product } from '../data';
+
+type Props = {
+  card: (product: Product) => React.ReactNode;
+  browse: (category: string, query?: string) => void;
+  go: (page: string) => void;
+  onQuote: (notes: string) => void;
+};
+
+const departments = ['Graphics Cards', 'Processors', 'Motherboards', 'Memory', 'Storage', 'Power Supplies', 'Cooling', 'PC Cases'];
+const systems = [
+  { name: 'Apex 4K', audience: 'Gaming', detail: 'High-refresh 4K gaming, streaming and enthusiast upgrades.', parts: 'Ryzen 7 9850X3D / GeForce RTX 5090' },
+  { name: 'Creator Ultra', audience: 'Content creation', detail: 'Colour grading, editing and GPU-accelerated production.', parts: 'Ryzen 9 9950X3D2 / 96 GB DDR5' },
+  { name: 'Titan Workstation', audience: 'Professional workloads', detail: 'Large datasets, simulation and demanding 3D projects.', parts: 'Threadripper PRO 9995WX / RTX PRO 6000' },
+];
+
+export default function PremiumHome({ card, browse, go, onQuote }: Props) {
+  const featured = departments.slice(0, 4).flatMap(category => products.find(product => product.category === category && product.price > 0) ?? []);
+  return <main className="premium-home">
+    <section className="store-hero" aria-labelledby="store-hero-title">
+      <div className="store-hero-copy">
+        <div className="eyebrow">COREBYTE360 / PC HARDWARE</div>
+        <h1 id="store-hero-title">Build for the way<br/>you work and play.</h1>
+        <p>Explore PC components, compare the specs that matter, and configure a system around your games or workload.</p>
+        <div className="store-hero-actions">
+          <button className="btn primary" onClick={() => browse('All products')}>Shop components <ArrowRight size={17}/></button>
+          <button className="btn outline" onClick={() => go('builder')}>Build a PC <ArrowUpRight size={16}/></button>
+        </div>
+      </div>
+      <figure className="store-hero-art">
+        <img src="/images/apex-concept.png" alt="Illustration of a custom Corebyte360 desktop PC" fetchPriority="high"/>
+        <figcaption>APEX / CONCEPT SYSTEM</figcaption>
+      </figure>
+    </section>
+    <div className="store-services">
+      <span><Layers3 size={19}/> {products.length.toLocaleString('en-IN')} catalogue listings</span>
+      <span><GitCompareArrows size={19}/> Compare model specifications</span>
+      <span><Cpu size={19}/> Configure a custom PC</span>
+    </div>
+    <section className="section">
+      <div className="section-heading split"><h2>Shop by category</h2><button className="text-link" onClick={() => browse('All products')}>View all products <ArrowRight size={16}/></button></div>
+      <div className="real-category-grid">{departments.map(category => {
+        const product = products.find(item => item.category === category);
+        return <button key={category} onClick={() => browse(category)}>
+          {product?.image && <img className="catalogue-photo" src={product.image} loading="lazy" alt=""/>}
+          <b>{category}</b><span>{products.filter(item => item.category === category).length} products <ArrowUpRight size={14}/></span>
+        </button>;
+      })}</div>
+    </section>
+    <section className="section compact-section"><div className="section-heading"><h2>Featured components</h2></div><div className="product-grid">{featured.map(card)}</div></section>
+    <section className="section compact-section" aria-labelledby="system-heading">
+      <div className="section-heading"><div className="eyebrow">SYSTEMS BY COREBYTE360</div><h2 id="system-heading">Three builds. Three workloads.</h2></div>
+      <div className="store-systems">{systems.map((system, index) => <article key={system.name}>
+        <div className="store-system-index">0{index + 1} / {system.audience}</div>
+        <h3>{system.name}</h3><p>{system.detail}</p><p className="store-system-parts">{system.parts}</p>
+        <button className="text-link" onClick={() => onQuote(system.name + '\n' + system.parts)}>Request a quote <ArrowUpRight size={16}/></button>
+      </article>)}</div>
+    </section>
+    <section className="business-banner">
+      <div><div className="eyebrow">BUSINESS IT</div><h2>Equip your team</h2><p>Request an itemised quote for workstations, office hardware, and bulk component orders.</p><button className="btn primary" onClick={() => go('business')}>Start a procurement request <ArrowRight size={17}/></button></div><Building2 size={80} aria-hidden="true"/>
+    </section>
+  </main>;
+}
