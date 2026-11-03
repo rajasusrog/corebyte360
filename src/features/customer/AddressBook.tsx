@@ -3,6 +3,7 @@ import {useCustomer} from './CustomerProvider';
 
 export type SavedAddress={id:string;label:string;recipient:string;phone:string;street:string;city:string;state:string;pin:string};
 const fields=[['label','Address label'],['recipient','Recipient'],['phone','Delivery phone'],['street','House number, street and locality'],['city','City'],['state','State'],['pin','PIN code']] as const;
+const regions=['Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Lakshadweep','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'];
 const empty={id:'',label:'',recipient:'',phone:'',street:'',city:'',state:'',pin:''};
 export default function AddressBook({onSelect}:{onSelect?:(address:SavedAddress|null)=>void}){
  const {client,user}=useCustomer();
@@ -11,6 +12,8 @@ export default function AddressBook({onSelect}:{onSelect?:(address:SavedAddress|
  const [draft,setDraft]=useState(empty);
  const [selected,setSelected]=useState('');
  const [status,setStatus]=useState('');
+ const [postal,setPostal]=useState<{pin:string;localities:string[];district:string}|null>(null);
+ const [lookupStatus,setLookupStatus]=useState('');
  const [ready,setReady]=useState(false);
  const [busy,setBusy]=useState(false);
  useEffect(()=>{
@@ -23,6 +26,24 @@ export default function AddressBook({onSelect}:{onSelect?:(address:SavedAddress|
   });
   return()=>{active=false;};
  },[client,id]);
+ async function lookup(){
+  const pin=draft.pin.trim();
+  if(!/^[1-9][0-9]{5}$/.test(pin))return;
+  setLookupStatus('Looking up PIN code…');
+  try{
+   const response=await fetch('https://api.postalpincode.in/pincode/'+pin,{signal:AbortSignal.timeout(6000)});
+   if(!response.ok)throw Error();
+   const result=await response.json();
+   const offices: {State:string;District:string;Name:string}[]=result?.[0]?.PostOffice;
+   if(!offices?.length)throw Error();
+   const {State, District}=offices[0];
+   const region=regions.find(name=>name.toLowerCase()===State.toLowerCase());
+   const localities=[...new Set(offices.map(office=>office.Name).filter(Boolean))];
+   setPostal({pin,localities,district:District});
+   setDraft(current=>current.pin.trim()===pin?{...current,state:region||current.state,city:current.city||District}:current);
+   setLookupStatus('');
+  }catch{setLookupStatus('PIN lookup unavailable. You can enter the address manually.');}
+ }
  if(!id)return <p><a href="#account">Sign in to use a saved delivery address</a></p>;
  async function save(event:React.FormEvent){
   event.preventDefault();
@@ -53,7 +74,19 @@ export default function AddressBook({onSelect}:{onSelect?:(address:SavedAddress|
     }catch{setStatus('Could not remove the address.');}finally{setBusy(false);}
    }}>Remove</button></div>)}
   <details open={draft.id?true:undefined}><summary>{draft.id?'Edit address':'Add an address'}</summary>
-   <form onSubmit={save}><div className="form-grid">{fields.map(([key,label])=><label key={key}>{label}<input required type={key==='phone'?'tel':'text'} maxLength={key==='pin'?6:250} value={draft[key]} disabled={!ready||busy} onChange={event=>setDraft({...draft,[key]:event.target.value})}/></label>)}</div>
+   <form onSubmit={save}><div className="form-grid">{[fields[6],...fields.slice(0,6)].map(([key,label])=><label key={key}>{label}{key==='state'?
+     <select required value={draft.state} disabled={!ready||busy} onChange={event=>setDraft({...draft,state:event.target.value})}>
+      <option value="">Select state or union territory</option>
+      {draft.state&&!regions.includes(draft.state)&&<option>{draft.state}</option>}
+      {regions.map(region=><option key={region}>{region}</option>)}
+     </select>:
+     <input required type={key==='phone'?'tel':'text'} maxLength={key==='pin'?6:250} value={draft[key]} disabled={!ready||busy}
+      list={key==='city'?'address-localities':undefined} onChange={event=>setDraft({...draft,[key]:event.target.value})}/>}
+     {key==='pin'&&<button type="button" className="btn outline" disabled={!/^[1-9][0-9]{5}$/.test(draft.pin)} onClick={lookup}>Find state and district</button>}
+    </label>)}</div>
+   <datalist id="address-localities">{postal?.pin===draft.pin&&postal.localities.map(name=><option key={name} value={name}/>)}</datalist>
+   {postal?.pin===draft.pin&&<p>Postal district: {postal.district}</p>}
+   {lookupStatus&&<p role="status">{lookupStatus}</p>}
    <button className="btn primary" disabled={!ready||busy}>Save address</button>
    {draft.id&&<button type="button" className="btn outline" onClick={()=>setDraft(empty)}>Cancel edit</button>}</form>
   </details>
