@@ -9,3 +9,5 @@
 
 
 .brand .corporate-logo{display:block;width:108px;height:auto;border-radius:5px}
+
+.footer-company address{font-style:normal;line-height:1.65;margin-bottom:9px}.footer-company p{margin:8px 0}.footer-company a{color:#c6d1df;text-underline-offset:3px;overflow-wrap:anywhere}.footer-company a:hover{color:var(--lime)}
