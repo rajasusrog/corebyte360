@@ -9,7 +9,17 @@ export default function BuildGuide({floating=false}:{floating?:boolean}){
  const [message,setMessage]=useState('');
  const [answer,setAnswer]=useState('');
  const [general,setGeneral]=useState(true);
- const [history,setHistory]=useState<{role:string;text:string}[]>([]);
+ const historyKey=user?'corebyte360-chat:'+user.id:null;
+ const [threads,setThreads]=useState<Record<string,{role:string;text:string}[]>>({});
+ let history:{role:string;text:string}[]=[];
+ if(historyKey){
+  try{history=threads[historyKey]??JSON.parse(localStorage.getItem(historyKey)||'[]');}catch{}
+ }
+ function saveHistory(turns:{role:string;text:string}[]){
+  if(!historyKey)return;
+  setThreads(current=>({...current,[historyKey]:turns}));
+  try{localStorage.setItem(historyKey,JSON.stringify(turns));}catch{}
+ }
  const [plans,setPlans]=useState<ReturnType<typeof planBudget>[]>([]);
  const [busy,setBusy]=useState(false);
  const Container=floating?'aside':'main';
@@ -17,10 +27,12 @@ export default function BuildGuide({floating=false}:{floating?:boolean}){
  {!user?<a className="btn primary" href="#account">Sign in to ask BuildGuide360</a>:<form className="panel" onSubmit={async event=>{
   event.preventDefault();if(!client||busy||!message.trim())return;
   setBusy(true);setPlans([]);setAnswer('');
+  const pending=[...history,{role:'user',text:message}];
+  if(general){saveHistory(pending);setMessage('');}
   try{
-   const {data,error}=await client.functions.invoke('buildguide360',{body:{message,mode:general?'chat':'build',history:general?history.slice(-8):[]}});
+   const {data,error}=await client.functions.invoke('buildguide360',{body:{message,mode:general?'chat':'build',history:general?history.slice(-8).filter((turn,index,turns)=>index>0||turn.role==='user'):[]}});
    if(error)throw Error();
-   if(general){setHistory(current=>[...current,{role:'user',text:message},{role:'model',text:data.reply}].slice(-10));setMessage('');}else setAnswer(data.reply);
+   if(general){saveHistory([...pending,{role:'model',text:data.reply}]);}else setAnswer(data.reply);
    if(!general&&data.budget>=10000&&data.budget<=10000000){
     const workload=['gaming','creator','workstation','office'].includes(data.workload)?data.workload:'gaming';
     const catalogue=products.filter(p=>!p.stockConfirmed||(p.availableQuantity??0)>0);
