@@ -183,3 +183,7 @@ header nav button, .category-nav-scroll > button, .header-search,
   .card-body .card-bottom { flex-wrap: wrap; gap: 6px; }
   .card-image .product-label { font-size: 12px; }
 }
+
+.card-body .card-bottom{flex-wrap:wrap;gap:10px}
+.card-cart-button{min-height:40px;text-align:left;white-space:normal}
+:is(.shop-page,.premium-home) .card-cart-button{color:var(--retail-action);border-color:#8ba0b9}
