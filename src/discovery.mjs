@@ -1,4 +1,12 @@
 export function productFacts(p){const text=p.name;const f={};const pick=(label,re)=>{const m=text.match(re);if(m)f[label]=m[1]||m[0];};pick('Socket',/\b(AM[45]|LGA\s?\d{4}|TRX\d+)\b/i);pick('Memory type',/\b(DDR[345])\b/i);pick('Graphics memory',/\b(GDDR[567](?:X)?)\b/i);pick('Cores',/\b(\d+ Cores?)\b/i);pick('Threads',/\b(\d+ Threads?)\b/i);pick('Capacity',/\b(\d+(?:\.\d+)?\s?(?:GB|TB))\b/i);pick('Speed',/\b(\d{3,5}\s?(?:MHz|MT\/s))\b/i);pick('Refresh rate',/\b(\d{2,3}\s?Hz)\b/i);pick('Display size',/\b(\d{2}(?:\.\d+)?\s?(?:inch|inches))\b/i);pick('Power',/\b(\d{3,4}\s?(?:Watt|Watts|W))\b/i);pick('Resolution',/\b(4K|2K|QHD|FHD|1080P|720P)\b/i);pick('Interface',/\b(NVMe|SATA|PCIe\s?Gen\s?\d|USB-C|USB 3\.\d)\b/i);if(/\bOEM\b/i.test(text))f.Condition='OEM';if(/open box/i.test(text))f.Condition='Open box';if(/barebone/i.test(text))f.Configuration='Barebone';
+ if(p.category==='Graphics Cards')pick('GPU model',/\b((?:RTX|GTX|RX|Arc)\s?\d{3,4}(?:\s?(?:XT|Ti|SUPER))?)\b/i);
+ if(p.category==='Power Supplies'){pick('ATX standard',/\bATX\s+3\.[01]\b/i);pick('Cabling',/\b(?:Fully Modular|Semi-Modular|Non-Modular)\b/i);}
+ if(p.category==='Cooling'){pick('Size',/\b\d{2,3}\s?mm\b/i);pick('Cooler type',/\b(?:Liquid Cooler|Air Cooler|Case Fan|Thermal Paste)\b/i);}
+ if(p.category==='Monitors'){pick('Resolution',/\bHD\b/i);pick('Panel type',/\b(?:IPS|VA|TN|QD-OLED|OLED)\b/i);}
+ if(p.category==='Keyboards'){pick('Layout',/\b(?:Tenkeyless|Full Size|\d{2}%)/i);pick('Switch type',/\b(?:Mechanical|Membrane|Optical)\b/i);pick('Switch variant',/\b(?:Blue Switch|Red Switch|Brown Switch|Outemu Switches)\b/i);}
+ if(p.category==='Keyboards'||p.category==='Headsets')pick('Connection',/\b(?:Wired|Wireless|Bluetooth|USB|3\.5\s?mm)\b/i);
+ if(p.category==='Headsets'){pick('Audio',/\b7\.1 Surround\b/i);pick('Connector',/\b(?:USB|3\.5\s?mm)\b/i);pick('Headset series',/\b(?:Cloud Revolver|Arctis\s\d+)\b/i);}
+ if(p.category==='Accessories'||/headset stand/i.test(text)){pick('Accessory type',/\b(?:Mousepad|Headset Stand)\b/i);pick('Size',/\b(?:Extra Large|Medium)\b/i);pick('Colour',/\b(?:Black|White)\b/i);pick('Lighting',/\bRGB\b/i);}
  const entries=Object.entries(p.details||{});
  const detail=(field,key,value)=>{if(f[field])return;const entry=entries.find(([k,v])=>key.test(k)&&(!value||value.test(v)));if(entry)f[field]=value?(entry[1].match(value)?.[0]||entry[1]):entry[1];};
  detail('Socket',/^(cpu )?socket$/i,/\b(?:AM[45]|LGA\s?\d{4}|TRX\d+)\b/i);
