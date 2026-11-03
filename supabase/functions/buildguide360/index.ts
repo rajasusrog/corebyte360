@@ -11,17 +11,23 @@ Deno.serve(async req=>{
  if(!data.user)return reply(401,{error:'Sign in first'});
  const key=Deno.env.get('GEMINI_API_KEY');
  if(!key)return reply(503,{error:'Advisor not configured'});
+ let fallback: {reply:string;budget:number;workload:string}|null=null;
  try{
   const {message}=await req.json();
   if(typeof message!=='string'||!message.trim()||message.length>1600)return reply(400,{error:'Enter a request of up to 1600 characters'});
+  const amount=message.match(/(?:₹|\b(?:rs\.?|inr)\s*)\s*([\d,]+(?:\.\d+)?)\s*(lakh|lac|k)?/i);
+  if(amount&&/\b(build|configure|recommend|suggest)\b/i.test(message)){
+   const budget=Number(amount[1].replaceAll(',',''))*(amount[2]?amount[2].toLowerCase()==='k'?1000:100000:1);
+   if(budget>=10000&&budget<=10000000)fallback={budget,workload:/blender|editing|render/i.test(message)?'creator':/cad|workstation/i.test(message)?'workstation':/office/i.test(message)?'office':'gaming',reply:'Gemini is temporarily unavailable. The catalogue planner used the budget in your message to generate these suggestions.'};
+  }
   const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',{
    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
    signal:AbortSignal.timeout(20000),
    body:JSON.stringify({systemInstruction:{parts:[{text:'You are BuildGuide360. Interpret PC shopping needs. Return JSON with budget (numeric INR or null), workload (gaming, creator, workstation, or office), and reply (brief clarification or general advice). Only supply a budget for a request for a new PC build. Never name store listings or claim prices, compatibility or benchmark results.'}]},contents:[{parts:[{text:message}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:600,thinkingConfig:{thinkingBudget:0}}})
   });
-  if(!response.ok)return reply(502,{error:'Gemini request failed'});
+  if(!response.ok){console.warn('Gemini upstream HTTP',response.status);return fallback?reply(200,fallback):reply(502,{error:'Gemini request failed'});}
   const result=await response.json();
   const answer=JSON.parse(result.candidates?.[0]?.content?.parts?.[0]?.text||'{}');
   return reply(200,{reply:typeof answer.reply==='string'?answer.reply.slice(0,2000):'',budget:Number.isFinite(answer.budget)?answer.budget:null,workload:answer.workload});
- }catch{return reply(502,{error:'Advisor temporarily unavailable'});}
+ }catch(error){console.warn('Advisor request failed',error instanceof Error?error.name:'unknown');return fallback?reply(200,fallback):reply(502,{error:'Advisor temporarily unavailable'});}
 });
