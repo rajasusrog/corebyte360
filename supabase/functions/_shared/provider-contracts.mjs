@@ -10,9 +10,9 @@ export async function verifyWebhook(rawBody,signature,secret){
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const bytes=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(rawBody)));const expected=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');let difference=0;for(let i=0;i<64;i++)difference|=expected.charCodeAt(i)^signature.toLowerCase().charCodeAt(i);return difference===0;
 }
 export function validateCapturedPayment(payload,payment){const entity=payload?.payload?.payment?.entity;if(payload?.event!=='payment.captured'||!entity||entity.status!=='captured'||entity.order_id!==payment.provider_order_id||entity.currency!=='INR'||entity.amount!==amountInPaise(payment.amount)||typeof entity.id!=='string')throw Error('Captured payment does not match the stored order.');return {providerPaymentId:entity.id,providerOrderId:entity.order_id};}
-export async function createRazorpayOrder({orderId,total,keyId,keySecret,fetcher=fetch}){
- if(!keyId||!keySecret||!orderId)throw Error('Merchant configuration is required.');const amount=amountInPaise(total);
- const response=await fetcher('https://api.razorpay.com/v1/orders',{method:'POST',headers:{Authorization:'Basic '+btoa(keyId+':'+keySecret),'Content-Type':'application/json'},body:JSON.stringify({amount,currency:'INR',receipt:String(orderId).slice(0,40),notes:{corebyte_order_id:orderId}})});
+export async function createRazorpayOrder({orderId,total,keyId,keySecret,notes={},fetcher=fetch}){
+ if(!keyId||!keySecret||!orderId)throw Error('Merchant configuration is required.');const amount=amountInPaise(total);if(amount<100)throw Error('Minimum payment is 100 paise.');
+ const response=await fetcher('https://api.razorpay.com/v1/orders',{method:'POST',headers:{Authorization:'Basic '+btoa(keyId+':'+keySecret),'Content-Type':'application/json'},body:JSON.stringify({amount,currency:'INR',receipt:String(orderId).slice(0,40),notes:{...notes,corebyte_order_id:orderId}})});
  if(!response.ok)throw Error('The payment provider did not create an order.');const result=await response.json();if(result.amount!==amount||result.currency!=='INR'||typeof result.id!=='string')throw Error('Payment provider response failed verification.');return result;
 }
 export async function fetchShiprocketRates({pickupPincode,deliveryPincode,weightKg,token,fetcher=fetch}){
