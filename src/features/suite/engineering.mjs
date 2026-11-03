@@ -5,6 +5,14 @@ const number=(value,re)=>{const m=String(value||'').match(re);return m?Number(m[
 export function engineeringFacts(p){
  if(!p)return {};const d=p.details||{},f=productFacts(p),lookup=re=>Object.entries(d).filter(([k])=>re.test(k)).map(([,v])=>v).join(' ');
  const value={...f};
+ if(p.category==='Motherboards'){
+  const model=p.name;
+  if(/\b(?:A620|B650E?|X670E?|B840|B850|X870E?)\b/i.test(model)){
+   value.Socket??='AM5';value['Memory type']??='DDR5';
+  }else if(/\b(?:A320|B350|X370|B450|X470|A520|B550|X570)\b/i.test(model)){
+   value.Socket??='AM4';value['Memory type']??='DDR4';
+  }
+ }
  const boardForm=lookup(/^(form factor|motherboard form factor)$/i)||p.name;
  const form=boardForm.match(/\b(mini[- ]?itx|micro[- ]?atx|m[- ]?atx|e[- ]?atx|atx)\b/i);
  if(form)value.Form=form[0].toUpperCase().replace(/[- ]/g,'').replace('MICROATX','MATX');
@@ -43,22 +51,50 @@ export function bottleneckGuidance(result,target=60){
 export const workloadProfiles={gaming:{label:'Gaming',ram:16,description:'Plan around your games, display resolution and target frame rate. GPU and CPU requirements vary by title.'},creator:{label:'Video & creation',ram:32,description:'A starting memory budget for larger creative projects. Confirm codecs, footage, GPU acceleration and application requirements.'},workstation:{label:'CAD & workstation',ram:32,description:'Confirm application certification, project size, GPU requirements and memory needs with your software vendor.'},office:{label:'Business & development',ram:16,description:'Plan around your applications, virtual machines and displays. Integrated graphics must be confirmed if no GPU is selected.'}};
 export function planBudget(catalogue,budget,workload='gaming'){
  if(!Number.isFinite(budget)||budget<10000||budget>10000000||!workloadProfiles[workload])throw Error('Choose a valid parts budget and workload.');
- const weights=workload==='office'?{cpu:.28,board:.18,ram:.14,storage:.13,psu:.10,chassis:.10,cooling:.07}:{cpu:.19,board:.12,gpu:.35,ram:.09,storage:.08,psu:.08,chassis:.06,cooling:.03};
- const selection={};const warnings=[];
- for(const [key,,category] of buildSlots){if(!weights[key])continue;
-  const candidates=catalogue.filter(p=>p.category===category&&p.price>0&&p.price<=budget*weights[key]&&!/open.box|sodimm|laptop memory|laptop ram/i.test(p.name)).filter(p=>{
-   if(key==='cpu')return !!engineeringFacts(p).Socket;
-   if(key==='board'){const cpu=engineeringFacts(catalogue.find(p=>p.id===selection.cpu));return !!cpu.Socket&&engineeringFacts(p).Socket?.replace(/\s/g,'').toUpperCase()===cpu.Socket.replace(/\s/g,'').toUpperCase();}
-   if(key==='ram'){const board=engineeringFacts(catalogue.find(p=>p.id===selection.board));const facts=engineeringFacts(p);return !!board['Memory type']&&facts['Memory type']===board['Memory type']&&(facts.CapacityGb||0)>=workloadProfiles[workload].ram;}
-   return true;
-  }).sort((a,b)=>b.price-a.price||a.id.localeCompare(b.id));
-  if(candidates.length)selection[key]=candidates[0].id;else warnings.push(`No suitable ${key} within its allocation. Adjust the budget or choose this part manually.`);
+ const slots=buildSlots.filter(([key])=>key!=='gpu'||workload!=='office');
+ const candidates=Object.fromEntries(slots.map(([key,,category])=>[key,catalogue
+  .filter(p=>p.category===category&&p.price>0&&p.price<=budget&&!/open.box|sodimm|laptop memory|laptop ram/i.test(p.name))
+  .filter(p=>key!=='psu'||(engineeringFacts(p).PsuWatts||0)>=(workload==='office'?400:650)&&!/cable|adapter|extension/i.test(p.name))
+  .filter(p=>key!=='chassis'||/\b(?:case|cabinet|chassis|tower)\b/i.test(p.name)&&!/\b(?:fan|filter|bracket)\b/i.test(p.name))
+  .filter(p=>key!=='storage'||/\b(?:[1-9]\d*\s?TB|(?:480|500|512|960)\s?GB)\b/i.test(p.name))
+  .filter(p=>key!=='cooling'||/\b(?:cpu cooler|air cooler|liquid cooler|aio|heatsink)\b/i.test(p.name)&&!/\b(?:cabinet|tower case|pc case)\b/i.test(p.name))
+  .sort((a,b)=>a.price-b.price||a.id.localeCompare(b.id))]));
+ const facts=new Map(catalogue.map(p=>[p.id,engineeringFacts(p)]));
+ const byId=new Map(catalogue.map(p=>[p.id,p]));
+ const socket=id=>facts.get(id)?.Socket?.replace(/\s/g,'').toUpperCase();
+ const memory=id=>facts.get(id)?.['Memory type']?.toUpperCase();
+ const total=selection=>Object.values(selection).reduce((sum,id)=>sum+byId.get(id).price,0);
+ const compatible=(key,part,selection)=>{
+  if(key==='chassis'&&facts.get(selection.board)?.Form==='ATX'&&/mini tower|micro atx|mini itx/i.test(part.name))return false;
+  if(key==='cooling'&&/low profile/i.test(part.name)&&workload!=='office')return false;
+  if(key==='board'&&(!socket(selection.cpu)||socket(part.id)!==socket(selection.cpu)))return false;
+  if(key==='ram'&&(!memory(selection.board)||memory(part.id)!==memory(selection.board)||(facts.get(part.id)?.CapacityGb||0)<workloadProfiles[workload].ram))return false;
+  return !inspectBuild({...selection,[key]:part.id},catalogue).conflicts.length;
+ };
+ let selection={};
+ for(const cpu of candidates.cpu){
+  if(!socket(cpu.id))continue;
+  const trial={cpu:cpu.id};
+  for(const [key] of slots.slice(1)){
+   const part=candidates[key].find(p=>p.price+total(trial)<=budget&&compatible(key,p,trial));
+   if(!part)break;
+   trial[key]=part.id;
+  }
+  if(Object.keys(trial).length===slots.length&&(!selection.cpu||total(trial)<total(selection)))selection=trial;
  }
- let inspection=inspectBuild(selection,catalogue);
- for(const conflict of inspection.conflicts){if(conflict.name==='GPU PSU recommendation')delete selection.psu;else if(conflict.name==='GPU clearance'||conflict.name==='Motherboard / case')delete selection.chassis;else if(conflict.name==='Cooler clearance')delete selection.cooling;else if(conflict.name.includes('Memory'))delete selection.ram;}
- if(inspection.conflicts.length){inspection=inspectBuild(selection,catalogue);warnings.push('Conflicting components were removed. Choose suitable replacements for the remaining slots.');}
- const total=Object.values(selection).reduce((n,id)=>n+(catalogue.find(p=>p.id===id)?.price||0),0);
- return {selection,total,warnings,inspection};
+ if(!selection.cpu)return {selection,total:0,warnings:['No complete build fits this budget using the available catalogue and compatibility data.'],inspection:inspectBuild(selection,catalogue)};
+ const priority=workload==='gaming'?['gpu','cpu']:['cpu','gpu'];
+ for(const key of priority){
+  if(!selection[key])continue;
+  const current=byId.get(selection[key]);
+  const headroom=budget-total(selection);
+  const allowance=headroom*(key===priority[0]&&selection[priority[1]]?0.7:1);
+  const upgrade=candidates[key].findLast(p=>p.price>current.price&&p.price-current.price<=allowance&&
+   (key!=='cpu'||socket(p.id)===socket(selection.board))&&compatible(key,p,selection));
+  if(upgrade)selection[key]=upgrade.id;
+ }
+ return {selection,total:total(selection),warnings:[],inspection:inspectBuild(selection,catalogue)};
 }
+
 export function upgradeCandidates(catalogue,selection,slot,budget){const category=buildSlots.find(([key])=>key===slot)?.[2];return catalogue.filter(p=>p.category===category&&p.id!==selection[slot]&&p.price>0&&p.price<=budget).map(p=>({product:p,inspection:inspectBuild({...selection,[slot]:p.id},catalogue)})).filter(x=>!x.inspection.conflicts.length).sort((a,b)=>a.product.price-b.product.price).slice(0,12);}
 export function safeSelection(value,catalogue){if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid configuration');const entries=Object.entries(value);if(entries.length>8)throw Error('Too many components');for(const [key,id] of entries){const slot=buildSlots.find(([k])=>k===key);if(!slot||typeof id!=='string'||!catalogue.some(p=>p.id===id&&p.category===slot[2]))throw Error('Unknown or mismatched component');}return Object.fromEntries(entries);}
