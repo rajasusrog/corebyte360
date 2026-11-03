@@ -8,7 +8,7 @@ export default function CheckoutReadiness({items, onQuote}:{items:CartLine[];onQ
  const customer=useCustomer();
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
- const [zone,setZone]=useState('pickup');
+ const [zone,setZone]=useState('');
  const [address,setAddress]=useState<SavedAddress|null>(null);
  const [estimate,setEstimate]=useState<{key:string;fee:number|null}|null>(null);
  const lines=items.flatMap(line=>{
@@ -20,7 +20,7 @@ export default function CheckoutReadiness({items, onQuote}:{items:CartLine[];onQ
  const fee=zone==='pickup'?0:estimate?.key===key?estimate.fee:null;
  const shippingLabel=zone==='pickup'?'Pickup in Vaniyambadi':zone==='tamil_nadu'?'Tamil Nadu delivery':'Rest of India delivery';
  async function check(){
-  if(!customer.client||!customer.user||busy||(zone!=='pickup'&&!address))return;
+  if(!customer.client||!customer.user||busy||((!zone||(zone!=='pickup'&&!address))))return;
   setBusy(true);
   try{
    const {data,error}=await customer.client.functions.invoke('store-preflight',{body:{zone,items:lines.map(({id,qty})=>({id,qty}))}});
@@ -43,6 +43,7 @@ export default function CheckoutReadiness({items, onQuote}:{items:CartLine[];onQ
     <div className="cart-summary"><span className="total">Estimated subtotal <strong>{subtotal?money(subtotal):'On request'}</strong></span></div>
     <label className="facet-filter">Pickup or delivery
      <select value={zone} disabled={busy} onChange={event=>{setZone(event.target.value);setMessage('');}}>
+      <option value="">Choose pickup or delivery</option>
       <option value="pickup">Free pickup in Vaniyambadi</option>
       <option value="tamil_nadu">Deliver within Tamil Nadu</option>
       <option value="rest_of_india">Deliver elsewhere in India</option>
@@ -56,7 +57,7 @@ export default function CheckoutReadiness({items, onQuote}:{items:CartLine[];onQ
     {customer.user?<button className="btn outline" disabled={busy||(zone!=='pickup'&&!address)} onClick={check}>{busy?'Checking…':'Check price, availability and delivery'}</button>:<a className="btn outline" href="#account">Sign in to check availability</a>}
     {message&&<p className="suite-notice" role="status">{message}</p>}
    </section>
-   {zone!=='pickup'&&<AddressBook key={customer.user?.id||'guest'} onSelect={setAddress}/>}
+   {zone!=='pickup'&&<AddressBook key={customer.user?.id||'guest'} onSelect={value=>{setAddress(value);setMessage('');if(value)setZone(/^tamil\s*nadu$/i.test(value.state.trim())?'tamil_nadu':'rest_of_india');}}/>}
    <section className="panel">
     <h2>Payment</h2>
     <p>Online payment is currently unavailable. You can request confirmation of your order total and delivery.</p>
