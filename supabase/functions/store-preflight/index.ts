@@ -1,4 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.118.0';
+import {deliveryEstimate} from '../_shared/delivery-rates.mjs';
 import {normaliseCart} from '../_shared/provider-contracts.mjs';
 
 const origins = new Set([
@@ -32,11 +33,14 @@ Deno.serve(async (req: Request) => {
  const {data, error} = await client.auth.getUser(token);
  if (error || !data.user) return reply(401, {error: 'Sign in first.'});
 
- let items;
+ let items, zone;
  try {
   const body = await req.text();
   if (body.length > 20000) return reply(413, {error: 'Request too large.'});
-  items = normaliseCart(JSON.parse(body).items);
+  const input = JSON.parse(body);
+  items = normaliseCart(input.items);
+  zone = input.zone;
+  if (zone !== undefined && !['pickup','tamil_nadu','rest_of_india'].includes(zone)) return reply(400, {error: 'Choose a valid delivery option.'});
  } catch {
   return reply(400, {error: 'Use valid product IDs and whole-number quantities.'});
  }
@@ -54,9 +58,12 @@ Deno.serve(async (req: Request) => {
    quantityConfirmed: !!row?.stock_confirmed && Number(row.quantity) >= qty,
   };
  });
+ let profiles = {};
+ try { profiles = JSON.parse(Deno.env.get('STORE_PARCEL_PROFILES') || '{}') || {}; } catch { /* Missing profiles require a manual delivery quote. */ }
+ const delivery = deliveryEstimate(items, zone, profiles);
  const confirmed = checks.filter(item => item.priceConfirmed && item.quantityConfirmed).length;
  return reply(200, {
-  ready: false, mode: 'quotation_only', items: checks,
+  ready: false, mode: 'quotation_only', items: checks, delivery,
   message: confirmed + ' of ' + checks.length + ' cart lines have a published selling price and enough confirmed stock. Request a quote for the final price and delivery.',
  });
 });

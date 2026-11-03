@@ -33,13 +33,13 @@ function App(){
  const visibleWishlist=customer.user?customer.wishlist:state.wishlist;
  const wishlist=async(id:string)=>{if(customer.user){try{await customer.toggleWishlist(id);}catch(e){notice((e as Error).message);}return;}setState(s=>({...s,wishlist:s.wishlist.includes(id)?s.wishlist.filter(x=>x!==id):[...s.wishlist,id]}));};
  const requestProduct=(p:Product)=>{setRfqItems([{name:p.name,qty:1}]);go('business');setModal(null);};
- const requestCart=()=>{
+ const requestCart=(notes='')=>{
   const items=state.cart.flatMap(line=>{
    const product=products.find(item=>item.id===line.id);
    return product?[{name:product.name,qty:line.qty}]:[];
   });
   if(!items.length)return;
-  setRfqItems(items);setRfqNotes('');setModal(null);go('business');
+  setRfqItems(items);setRfqNotes(notes);setModal(null);go('business');
  };
  const add=(product:Product, checkout=false)=>{
   setState(current=>{
