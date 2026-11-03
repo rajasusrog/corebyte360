@@ -187,3 +187,9 @@ header nav button, .category-nav-scroll > button, .header-search,
 .card-body .card-bottom{flex-wrap:wrap;gap:10px}
 .card-cart-button{min-height:40px;text-align:left;white-space:normal}
 :is(.shop-page,.premium-home) .card-cart-button{color:var(--retail-action);border-color:#8ba0b9}
+
+.guide-launcher{position:fixed;right:16px;bottom:16px;z-index:65}
+.guide-popup{position:fixed;right:16px;bottom:78px;z-index:65;width:min(420px,calc(100vw - 32px));max-height:min(640px,calc(100dvh - 100px));overflow:auto;background:#111e30;border:1px solid #536279;border-radius:12px;padding:18px;box-shadow:0 15px 50px #0008}
+.guide-popup h1{font-size:24px}
+.guide-popup textarea{display:block;width:100%;min-height:85px;margin:8px 0}
+.guide-popup p{overflow-wrap:anywhere}
