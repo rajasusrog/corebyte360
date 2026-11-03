@@ -1,3 +1,4 @@
+import AddressBook, {type SavedAddress} from '../customer/AddressBook';
 import {useState} from 'react';
 import {money, products, type CartLine} from '../../data';
 import {useCustomer} from '../customer/CustomerProvider';
@@ -8,17 +9,18 @@ export default function CheckoutReadiness({items, onQuote}:{items:CartLine[];onQ
  const [message,setMessage]=useState('');
  const [busy,setBusy]=useState(false);
  const [zone,setZone]=useState('pickup');
+ const [address,setAddress]=useState<SavedAddress|null>(null);
  const [estimate,setEstimate]=useState<{key:string;fee:number|null}|null>(null);
  const lines=items.flatMap(line=>{
   const product=products.find(item=>item.id===line.id);
   return product?[{...line,product}]:[];
  });
  const subtotal=lines.reduce((total,line)=>total+line.qty*line.product.price,0);
- const key=JSON.stringify([zone,items]);
+ const key=JSON.stringify([zone,address?.id,items]);
  const fee=zone==='pickup'?0:estimate?.key===key?estimate.fee:null;
  const shippingLabel=zone==='pickup'?'Pickup in Vaniyambadi':zone==='tamil_nadu'?'Tamil Nadu delivery':'Rest of India delivery';
  async function check(){
-  if(!customer.client||!customer.user||busy)return;
+  if(!customer.client||!customer.user||busy||(zone!=='pickup'&&!address))return;
   setBusy(true);
   try{
    const {data,error}=await customer.client.functions.invoke('store-preflight',{body:{zone,items:lines.map(({id,qty})=>({id,qty}))}});
@@ -51,13 +53,14 @@ export default function CheckoutReadiness({items, onQuote}:{items:CartLine[];onQ
      {fee!==null&&lines.every(line=>line.product.price>0)&&<span className="total">Estimated total <strong>{money(subtotal+fee)}</strong></span>}
     </div>
     <p>Delivery estimates use packed weight and dimensions. Final prices and availability are confirmed before payment.</p>
-    {customer.user?<button className="btn outline" disabled={busy} onClick={check}>{busy?'Checking…':'Check price, availability and delivery'}</button>:<a className="btn outline" href="#account">Sign in to check availability</a>}
+    {customer.user?<button className="btn outline" disabled={busy||(zone!=='pickup'&&!address)} onClick={check}>{busy?'Checking…':'Check price, availability and delivery'}</button>:<a className="btn outline" href="#account">Sign in to check availability</a>}
     {message&&<p className="suite-notice" role="status">{message}</p>}
    </section>
+   {zone!=='pickup'&&<AddressBook key={customer.user?.id||'guest'} onSelect={setAddress}/>}
    <section className="panel">
     <h2>Payment</h2>
     <p>Online payment is currently unavailable. You can request confirmation of your order total and delivery.</p>
-    <button className="btn primary" onClick={()=>onQuote(shippingLabel+(fee===null?' · Delivery charge to confirm':' · Estimated delivery '+money(fee)))}>Request order confirmation</button>
+    <button className="btn primary" disabled={zone!=='pickup'&&!address} onClick={()=>onQuote(shippingLabel+(fee===null?' · Delivery charge to confirm':' · Estimated delivery '+money(fee))+(zone!=='pickup'&&address?'\nDeliver to '+[address.recipient,address.phone,address.street,address.city,address.state,address.pin].join(', '):''))}>Request order confirmation</button>
    </section>
   </>}
   <RazorpayTest/>
