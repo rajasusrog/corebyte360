@@ -1,5 +1,48 @@
-import RazorpayTest from './RazorpayTest';
 import {useState} from 'react';
+import {money, products, type CartLine} from '../../data';
 import {useCustomer} from '../customer/CustomerProvider';
-import {CreditCard,Truck,FileCheck,ShieldCheck} from 'lucide-react';
-export default function CheckoutReadiness({items=[]}:{items?:{id:string;qty:number}[]}){const customer=useCustomer();const[message,setMessage]=useState(''),[busy,setBusy]=useState(false);return <main className="section suite-page"><div className="eyebrow">COREBYTE360 / CHECKOUT</div><h1>A clear path to your order.</h1><p>Request a quote to confirm your final price and delivery.</p><div className="suite-readiness-grid">{[[CreditCard,'Payments','By quotation','Online payments are pending. Request a quote to confirm your order.'],[Truck,'Delivery','Confirmed by quote','Delivery is confirmed for your PIN code when we prepare your quote.'],[FileCheck,'GST invoices','Setup pending','Automatic GST invoicing is pending verified business and product tax details.'],[ShieldCheck,'Stock & pricing','Check your cart','Check whether each product has a published selling price and enough confirmed stock.']].map(([Icon,title,status,description]:any)=><section className="panel" key={title}><Icon size={28}/><h2>{title}</h2><span className="badge">{status}</span><p>{description}</p></section>)}</div><section className="panel"><h2>Check your cart</h2><p>Check checkout readiness without making a payment, reserving stock or booking delivery.</p>{customer.user?<button className="btn outline" disabled={busy||!items.length} onClick={async()=>{setBusy(true);try{const {data,error}=await customer.client!.functions.invoke('store-preflight',{body:{items}});setMessage(error?'Checkout readiness could not be checked. No payment was initiated.':data.message);}catch{setMessage('Checkout readiness is unavailable. No payment was initiated.');}finally{setBusy(false);}}}>{busy?'Checking…':'Check checkout readiness'}</button>:<a className="btn outline" href="#account">Sign in to check your cart</a>}{!items.length&&<p className="fine">Add products to your cart first.</p>}{message&&<p role="status" className="suite-notice">{message}</p>}</section><RazorpayTest/><div className="suite-actions"><a className="btn primary" href="#business">Request a quotation</a><a className="btn outline" href="#shop">Continue shopping</a><a className="btn outline" href="#workspace">Orders & quotations</a></div><p className="fine">A quotation does not reserve stock or book delivery.</p></main>;}
+import RazorpayTest from './RazorpayTest';
+
+export default function CheckoutReadiness({items, onQuote}:{items:CartLine[];onQuote:()=>void}){
+ const customer=useCustomer();
+ const [message,setMessage]=useState('');
+ const [busy,setBusy]=useState(false);
+ const lines=items.flatMap(line=>{
+  const product=products.find(item=>item.id===line.id);
+  return product?[{...line,product}]:[];
+ });
+ const subtotal=lines.reduce((total,line)=>total+line.qty*line.product.price,0);
+ async function check(){
+  if(!customer.client||!customer.user||busy)return;
+  setBusy(true);
+  try{
+   const {data,error}=await customer.client.functions.invoke('store-preflight',{body:{items:lines.map(({id,qty})=>({id,qty}))}});
+   setMessage(error?'We could not check your cart. Please try again.':data.message);
+  }catch{
+   setMessage('We could not check your cart. Please try again.');
+  }finally{setBusy(false);}
+ }
+ return <main className="section suite-page">
+  <div className="eyebrow">COREBYTE360 / CHECKOUT</div>
+  <h1>Checkout</h1>
+  {!lines.length?<section className="panel"><h2>Your cart is empty</h2><a className="btn primary" href="#shop">Continue shopping</a></section>:<>
+   <section className="panel">
+    <h2>Order summary</h2>
+    {lines.map(({id,qty,product})=><div key={id} className="cart-line">
+     <div><b>{product.name}</b><small>Quantity {qty}</small></div>
+     <strong>{product.price?money(product.price*qty):'Price on request'}</strong>
+    </div>)}
+    <div className="cart-summary"><span className="total">Estimated subtotal <strong>{subtotal?money(subtotal):'On request'}</strong></span></div>
+    <p>Final prices, stock, and delivery need confirmation before payment.</p>
+    {customer.user?<button className="btn outline" disabled={busy} onClick={check}>{busy?'Checking…':'Check price and availability'}</button>:<a className="btn outline" href="#account">Sign in to check availability</a>}
+    {message&&<p className="suite-notice" role="status">{message}</p>}
+   </section>
+   <section className="panel">
+    <h2>Payment</h2>
+    <p>Online payment is currently unavailable. You can request confirmation of your order total and delivery.</p>
+    <button className="btn primary" onClick={onQuote}>Request order confirmation</button>
+   </section>
+  </>}
+  <RazorpayTest/>
+ </main>;
+}
