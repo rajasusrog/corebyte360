@@ -5,6 +5,7 @@ import {CustomerProvider,useCustomer} from './features/customer/CustomerProvider
 import React,{useState,useEffect,lazy,Suspense,useRef} from 'react';import{createRoot}from'react-dom/client';
 import{ArrowRight,ArrowUpRight,Search,ShoppingBag,User,Heart,ChevronRight,Check,Plus,Minus,X,Truck,ShieldCheck,Headphones,Cpu,Monitor,Laptop,Keyboard,Wifi,SlidersHorizontal,GitCompareArrows,Package,Building2,LayoutDashboard,Box,ClipboardList,Download,Trash2,Menu,CheckCircle2,AlertCircle,RotateCcw}from'lucide-react';
 import{products,categories,initialState,money,uid,stamp,date,type State,type Product,type Order,type Rfq}from'./data';import{validateCart,totals}from'./commerce.mjs';import Art from'./Art';import './style.css';import './retail.css';import './premium.css';
+import './storefront-theme.css';
 import CategoryNavigation from './components/CategoryNavigation';import PremiumHome from './components/PremiumHome';import SearchDiscovery from './components/SearchDiscovery';import DiscoveryHub from './features/DiscoveryHub';import{matchesSearch,productFacts,catalogueFacets}from './discovery.mjs';
 const CATALOGUE_PRICE_CEILING=Math.max(500000,...products.map(p=>Math.ceil(p.price/1000)*1000));
 const AdminWorkspace=lazy(()=>import('./features/suite/AdminWorkspace'));
