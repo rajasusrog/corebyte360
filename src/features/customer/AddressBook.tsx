@@ -40,7 +40,7 @@ export default function AddressBook({onSelect}:{onSelect?:(address:SavedAddress|
    const region=regions.find(name=>name.toLowerCase()===State.toLowerCase());
    const localities=[...new Set(offices.map(office=>office.Name).filter(Boolean))];
    setPostal({pin,localities,district:District});
-   setDraft(current=>current.pin.trim()===pin?{...current,state:region||current.state,city:current.city||District}:current);
+   setDraft(current=>current.pin.trim()===pin?{...current,state:region||current.state,city:District||current.city}:current);
    setLookupStatus('');
   }catch{setLookupStatus('PIN lookup unavailable. You can enter the address manually.');}
  }
