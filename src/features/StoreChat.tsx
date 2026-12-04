@@ -1,3 +1,4 @@
+import StoreChatHandoff from './StoreChatHandoff';
 import {useEffect, useRef, useState, type FormEvent} from 'react';
 import config from '../customer-config.json';
 import './store-chat.css';
@@ -17,6 +18,7 @@ function readTranscript(): Turn[] {
 }
 
 export default function StoreChat() {
+  const [handoff, setHandoff] = useState(false);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState(readTranscript);
   const [message, setMessage] = useState('');
@@ -90,6 +92,8 @@ export default function StoreChat() {
         <button type="submit" className="btn primary" disabled={busy || !message.trim()}>{busy ? 'Sending…' : 'Send'}</button>
       </form>
       <small>Chat history stays in this browser profile. Messages are sent to Gemini to generate answers. Keep personal and payment details out of chat.</small>
+      <button type="button" className="btn outline" aria-expanded={handoff} onClick={()=>setHandoff(!handoff)}>Talk to our team</button>
+      {handoff && <StoreChatHandoff requirements={turns.filter(turn=>turn.role==='user').slice(-1)[0]?.text||message} summary={turns.filter(turn=>turn.role==='user').slice(-3).map(turn=>turn.text.slice(0,280)).join('\n')}/>}
       {status && <p role="status">{status}</p>}
     </section>}
     <button type="button" className="btn primary" aria-expanded={open} aria-controls={open ? 'store-chat-panel' : undefined} onClick={() => setOpen(!open)}>
